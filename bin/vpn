@@ -23,20 +23,26 @@ EOF
 active_name() {
   local f
   for f in /var/run/wireguard/*.name; do
-    [ -e "$f" ] && basename "$f" .name
+    if [ -e "$f" ]; then basename "$f" .name; fi
   done
 }
 
 down_all() {
-  local name
+  local name i
   for name in $(active_name); do
     sudo wg-quick down "$CONF_DIR/$name.conf"
+  done
+  # wg-quick's route monitor keeps reapplying the tunnel DNS for a few seconds
+  # after down, so wait for it to exit before resetting.
+  for i in $(seq 1 20); do
+    pgrep -f 'wg-quick up' >/dev/null || break
+    sleep 0.5
   done
   reset_dns
 }
 
-# wg-quick down sometimes leaves Proton's DNS (10.2.0.1) on a network service,
-# which only resolves through the tunnel and breaks browsing once it's gone.
+# wg-quick down can leave Proton's DNS (10.2.0.1) on a network service, which
+# only resolves through the tunnel and breaks browsing once it's gone.
 reset_dns() {
   local service
   while IFS= read -r service; do
