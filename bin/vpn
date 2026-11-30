@@ -32,6 +32,18 @@ down_all() {
   for name in $(active_name); do
     sudo wg-quick down "$CONF_DIR/$name.conf"
   done
+  reset_dns
+}
+
+# wg-quick down sometimes leaves Proton's DNS (10.2.0.1) on a network service,
+# which only resolves through the tunnel and breaks browsing once it's gone.
+reset_dns() {
+  local service
+  while IFS= read -r service; do
+    if networksetup -getdnsservers "$service" 2>/dev/null | grep -q '^10\.2\.0\.1$'; then
+      sudo networksetup -setdnsservers "$service" Empty
+    fi
+  done < <(networksetup -listallnetworkservices | tail -n +2 | sed 's/^\*//')
 }
 
 case "${1:-}" in

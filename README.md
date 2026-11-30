@@ -19,10 +19,10 @@ Proton has no official MCP server. Its official CLI runs only on Linux, and runn
    sudo chmod 600 /opt/homebrew/etc/wireguard/*.conf
    ```
 
-3. Let your user run `wg-quick` and `wg` without a password:
+3. Let your user run `wg-quick`, `wg` and `networksetup` without a password. `vpn down` uses `networksetup` to reset DNS when `wg-quick down` leaves it pointing at Proton:
 
    ```bash
-   echo "$(whoami) ALL=(root) NOPASSWD: /opt/homebrew/bin/wg-quick, /opt/homebrew/bin/wg" | sudo tee /etc/sudoers.d/wireguard
+   echo "$(whoami) ALL=(root) NOPASSWD: /opt/homebrew/bin/wg-quick, /opt/homebrew/bin/wg, /usr/sbin/networksetup" | sudo tee /etc/sudoers.d/wireguard
    sudo chmod 440 /etc/sudoers.d/wireguard
    ```
 
