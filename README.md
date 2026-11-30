@@ -1,4 +1,4 @@
-# claude-vpn
+# claude-protonvpn
 
 Lets Claude Code connect, switch, and disconnect Proton VPN on a Mac. It uses WireGuard configs from Proton and `wg-quick`, with a sudoers rule so Claude can run `wg-quick` without a password prompt.
 
