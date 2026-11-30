@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Control Proton VPN WireGuard connections from the terminal or Claude Code.
+set -euo pipefail
+
+CONF_DIR="$(brew --prefix)/etc/wireguard"
+
+usage() {
+  cat <<EOF
+Usage: vpn <command> [name]
+
+  up <name>     Connect to <name> (disconnects any active connection first)
+  down          Disconnect the active connection
+  status        Show the active connection
+  list          List available configs
+  ip            Print your public IP
+
+Configs live in $CONF_DIR.
+EOF
+}
+
+# wg-quick names the interface utunN on macOS, so find which config is up
+# by reading the name file wg-quick writes under /var/run/wireguard.
+active_name() {
+  local f
+  for f in /var/run/wireguard/*.name; do
+    [ -e "$f" ] && basename "$f" .name
+  done
+}
+
+down_all() {
+  local name
+  for name in $(active_name); do
+    sudo wg-quick down "$CONF_DIR/$name.conf"
+  done
+}
+
+case "${1:-}" in
+  up)
+    name="${2:?vpn up needs a config name. Run: vpn list}"
+    conf="$CONF_DIR/$name.conf"
+    [ -f "$conf" ] || { echo "No config at $conf" >&2; exit 1; }
+    down_all
+    sudo wg-quick up "$conf"
+    curl -s ifconfig.me; echo
+    ;;
+  down)
+    down_all
+    ;;
+  status)
+    name="$(active_name)"
+    if [ -n "$name" ]; then echo "Connected: $name"; sudo wg show; else echo "Not connected"; fi
+    ;;
+  list)
+    ls "$CONF_DIR" | sed -n 's/\.conf$//p'
+    ;;
+  ip)
+    curl -s ifconfig.me; echo
+    ;;
+  *)
+    usage
+    ;;
+esac
