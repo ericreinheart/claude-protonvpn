@@ -32,7 +32,11 @@ Proton has no official MCP server. Its official CLI runs only on Linux, and runn
    ln -s "$PWD/bin/vpn" /opt/homebrew/bin/vpn
    ```
 
-5. Append `CLAUDE.md.snippet` to `~/.claude/CLAUDE.md` and edit the `Available` line to list your config names.
+5. Install the Claude Code skill so Claude knows to use `vpn`:
+
+   ```bash
+   ln -s "$PWD/skills/protonvpn" ~/.claude/skills/protonvpn
+   ```
 
 On an Intel Mac, replace `/opt/homebrew` with `/usr/local` in every step.
 
