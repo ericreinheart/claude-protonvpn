@@ -2,7 +2,12 @@
 # Control Proton VPN WireGuard connections from the terminal or Claude Code.
 set -euo pipefail
 
-CONF_DIR="$(brew --prefix)/etc/wireguard"
+OS="$(uname -s)"
+case "$OS" in
+  Darwin) CONF_DIR="$(brew --prefix)/etc/wireguard" ;;
+  Linux) CONF_DIR="/etc/wireguard" ;;
+  *) echo "Unsupported OS: $OS" >&2; exit 1 ;;
+esac
 
 usage() {
   cat <<EOF
@@ -18,13 +23,20 @@ Configs live in $CONF_DIR.
 EOF
 }
 
-# wg-quick names the interface utunN on macOS, so find which config is up
-# by reading the name file wg-quick writes under /var/run/wireguard.
+# On macOS wg-quick names the interface utunN, so find which config is up by
+# reading the name file wg-quick writes under /var/run/wireguard. On Linux the
+# interface takes the config's name.
 active_name() {
-  local f
-  for f in /var/run/wireguard/*.name; do
-    if [ -e "$f" ]; then basename "$f" .name; fi
-  done
+  local f name
+  if [ "$OS" = Darwin ]; then
+    for f in /var/run/wireguard/*.name; do
+      if [ -e "$f" ]; then basename "$f" .name; fi
+    done
+  else
+    for name in $(ip -o link show type wireguard | awk -F': ' '{print $2}'); do
+      if [ -f "$CONF_DIR/$name.conf" ]; then echo "$name"; fi
+    done
+  fi
 }
 
 down_all() {
@@ -32,6 +44,8 @@ down_all() {
   for name in $(active_name); do
     sudo wg-quick down "$CONF_DIR/$name.conf"
   done
+  # On Linux, wg-quick restores DNS through resolvconf, so the rest is macOS only.
+  [ "$OS" = Darwin ] || return 0
   # wg-quick's route monitor keeps reapplying the tunnel DNS for a few seconds
   # after down, so wait for it to exit before resetting.
   for i in $(seq 1 20); do
